@@ -1,7 +1,8 @@
 import json
 import os
+from datetime import datetime
 from typing import List, Optional
-from .models import Task
+from .models import Task, Priority
 
 class TodoManager:
     def __init__(self, storage_path: str = "tasks.json"):
@@ -16,15 +17,37 @@ class TodoManager:
         try:
             with open(self.storage_path, 'r') as f:
                 data = json.load(f)
-                self._tasks = [Task(**task) for task in data.get("tasks", [])]
+                tasks_data = data.get("tasks", [])
+                self._tasks = []
+                for t in tasks_data:
+                    # Handle Priority conversion
+                    if "priority" in t and isinstance(t["priority"], str):
+                        t["priority"] = Priority(t["priority"])
+
+                    # Handle datetime conversion
+                    if t.get("due_at"):
+                        t["due_at"] = datetime.fromisoformat(t["due_at"])
+                    if t.get("last_notified_at"):
+                        t["last_notified_at"] = datetime.fromisoformat(t["last_notified_at"])
+
+                    self._tasks.append(Task(**t))
                 self._next_id = data.get("next_id", 1)
-        except (json.JSONDecodeError, IOError):
+        except (json.JSONDecodeError, IOError, ValueError):
             pass
 
     def _save(self):
         data = {
             "tasks": [
-                {"id": t.id, "description": t.description, "is_completed": t.is_completed}
+                {
+                    "id": t.id,
+                    "description": t.description,
+                    "is_completed": t.is_completed,
+                    "priority": t.priority.value,
+                    "category": t.category,
+                    "due_at": t.due_at.isoformat() if t.due_at else None,
+                    "recurrence": t.recurrence,
+                    "last_notified_at": t.last_notified_at.isoformat() if t.last_notified_at else None
+                }
                 for t in self._tasks
             ],
             "next_id": self._next_id
@@ -32,11 +55,18 @@ class TodoManager:
         with open(self.storage_path, 'w') as f:
             json.dump(data, f, indent=2)
 
-    def add_task(self, description: str) -> Task:
+    def add_task(self, description: str, priority: Priority = Priority.LOW, category: str = "General", due_at: Optional[datetime] = None, recurrence: Optional[str] = None) -> Task:
         """Adds a new task to the list."""
         if not description.strip():
             raise ValueError("Task description cannot be empty")
-        task = Task(id=self._next_id, description=description)
+        task = Task(
+            id=self._next_id,
+            description=description,
+            priority=priority,
+            category=category,
+            due_at=due_at,
+            recurrence=recurrence
+        )
         self._tasks.append(task)
         self._next_id += 1
         self._save()

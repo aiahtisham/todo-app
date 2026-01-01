@@ -1,15 +1,25 @@
 {
   "tasks": [
     {
-      "id": 10,
-      "description": "jogging",
-      "is_completed": true
+      "id": 14,
+      "description": "morning walk",
+      "is_completed": true,
+      "priority": "High",
+      "category": "health",
+      "due_at": null,
+      "recurrence": null,
+      "last_notified_at": null
     },
     {
-      "id": 11,
-      "description": "walk for 30mint at 12",
-      "is_completed": true
+      "id": 15,
+      "description": "buy grocery",
+      "is_completed": false,
+      "priority": "Medium",
+      "category": "general",
+      "due_at": "2026-01-01T00:00:00",
+      "recurrence": null,
+      "last_notified_at": null
     }
   ],
-  "next_id": 12
+  "next_id": 16
 }
